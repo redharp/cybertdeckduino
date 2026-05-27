@@ -1,0 +1,16 @@
+[Unit]
+Description=UNO Q Cyberdeck local Qwen terminal
+Wants=NetworkManager.service bluetooth.service
+After=NetworkManager.service bluetooth.service arduino-router.service
+
+[Service]
+Type=simple
+User=arduino
+Group=arduino
+WorkingDirectory=/home/arduino
+ExecStart=/home/arduino/unoq_stream/cyberdeck_autostart.sh
+Restart=always
+RestartSec=8
+
+[Install]
+WantedBy=multi-user.target
