@@ -1,0 +1,6 @@
+id	display_name	file	ctx	repo	hf_file	notes
+qwen-0.5b-q4	Qwen2.5-0.5B Instruct Q4_K_M	qwen2.5-0.5b-instruct-q4_k_m.gguf	1024	Qwen/Qwen2.5-0.5B-Instruct-GGUF	qwen2.5-0.5b-instruct-q4_k_m.gguf	Current fast default for the 4GB UNO Q.
+qwen-1.5b-q4	Qwen2.5-1.5B Instruct Q4_K_M	qwen2.5-1.5b-instruct-q4_k_m.gguf	1024	Qwen/Qwen2.5-1.5B-Instruct-GGUF	qwen2.5-1.5b-instruct-q4_k_m.gguf	Best first upgrade; official GGUF from Qwen.
+qwen-1.5b-q5	Qwen2.5-1.5B Instruct Q5_K_M	qwen2.5-1.5b-instruct-q5_k_m.gguf	1024	Qwen/Qwen2.5-1.5B-Instruct-GGUF	qwen2.5-1.5b-instruct-q5_k_m.gguf	Higher quality than Q4, slower and larger.
+llama-1b-q4	Llama-3.2-1B Instruct Q4_K_M	Llama-3.2-1B-Instruct-Q4_K_M.gguf	1024	bartowski/Llama-3.2-1B-Instruct-GGUF	Llama-3.2-1B-Instruct-Q4_K_M.gguf	Fast 1B option; community GGUF quant of Meta model.
+gemma-2b-q4	Gemma-2-2B IT Q4_K_M	gemma-2-2b-it-Q4_K_M.gguf	1024	bartowski/gemma-2-2b-it-GGUF	gemma-2-2b-it-Q4_K_M.gguf	Largest option here; may need short context and patience.

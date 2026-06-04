@@ -22,7 +22,7 @@ from rich.text import Text
 MAX_HISTORY = 12000
 DEFAULT_MODEL_URL = "http://127.0.0.1:8081/v1/chat/completions"
 SYSTEM_PROMPT = (
-    "You are Qwen2.5-0.5B-Instruct Q4_K_M running fully locally on an Arduino UNO Q. "
+    "You are {model_name} running fully locally on an Arduino UNO Q. "
     "You are shown on a cyberdeck terminal display. Be concise and practical. "
     "Use plain ASCII text only, with no Markdown. Keep answers under 8 lines. "
     "Never invent your identity."
@@ -50,13 +50,13 @@ KEYS = {
 }
 
 
-def rich_boot_banner() -> str:
+def rich_boot_banner(model_name: str) -> str:
     output = StringIO()
     console = Console(
         file=output, width=63, color_system=None, force_terminal=False, highlight=False
     )
-    body = Text("LOCAL QWEN ONLINE\n")
-    body.append("MODEL  Qwen2.5-0.5B-Instruct / Q4_K_M\n")
+    body = Text("LOCAL MODEL ONLINE\n")
+    body.append(f"MODEL  {model_name}\n")
     body.append("INPUT  Bluetooth keyboard waiting\n")
     body.append("LINK   GIGA terminal transport ready\n")
     body.append("STATE  CHARACTER STREAM // ZERO REFRESH")
@@ -65,15 +65,17 @@ def rich_boot_banner() -> str:
 
 
 class TerminalState:
-    def __init__(self, model_url: str) -> None:
+    def __init__(self, model_url: str, model_name: str, model_alias: str) -> None:
         self.model_url = model_url
+        self.model_name = model_name
+        self.model_alias = model_alias
         self.events: list[tuple[int, int]] = []
         self.sequence = int(time.time())
         self.busy = False
         self.input_buffer = ""
         self.lock = threading.Lock()
         self.emit(0x0C)
-        self.write(rich_boot_banner() + "\n")
+        self.write(rich_boot_banner(model_name) + "\n")
         self.write("operator@unoq:~$ ")
 
     def emit(self, value: int) -> None:
@@ -117,9 +119,12 @@ class TerminalState:
             response = requests.post(
                 self.model_url,
                 json={
-                    "model": "qwen-local",
+                    "model": self.model_alias,
                     "messages": [
-                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {
+                            "role": "system",
+                            "content": SYSTEM_PROMPT.format(model_name=self.model_name),
+                        },
                         {"role": "user", "content": prompt},
                     ],
                     "temperature": 0.5,
@@ -130,7 +135,7 @@ class TerminalState:
                 stream=True,
             )
             response.raise_for_status()
-            self.write("qwen@local: ")
+            self.write(f"{self.model_alias}@local: ")
             for raw_line in response.iter_lines(decode_unicode=True):
                 if not raw_line or not raw_line.startswith("data: "):
                     continue
@@ -242,6 +247,8 @@ class TerminalHandler(BaseHTTPRequestHandler):
                     "mode": "local_qwen_terminal",
                     "last_event": self.state.sequence,
                     "generating": self.state.busy,
+                    "model_name": self.state.model_name,
+                    "model_alias": self.state.model_alias,
                 }
             self._respond(200, "application/json", json.dumps(status).encode("utf-8"))
             return
@@ -276,9 +283,11 @@ def main() -> None:
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--model-url", default=DEFAULT_MODEL_URL)
+    parser.add_argument("--model-name", default="Qwen2.5-0.5B Instruct Q4_K_M")
+    parser.add_argument("--model-alias", default="qwen-local")
     args = parser.parse_args()
 
-    TerminalHandler.state = TerminalState(args.model_url)
+    TerminalHandler.state = TerminalState(args.model_url, args.model_name, args.model_alias)
     threading.Thread(target=keyboard_loop, args=(TerminalHandler.state,), daemon=True).start()
     server = ThreadingHTTPServer((args.host, args.port), TerminalHandler)
     print(f"Serving terminal events at http://{args.host}:{args.port}/events")
